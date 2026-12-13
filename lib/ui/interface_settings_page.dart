@@ -54,6 +54,7 @@ class InterfaceSettingsPage extends StatelessWidget {
           state.pageTransition,
           state.tabTransition,
           state.meshBackground,
+          state.snowfall,
         ]),
         builder: (context, _) {
           final scheme = Theme.of(context).colorScheme;
@@ -133,6 +134,20 @@ class InterfaceSettingsPage extends StatelessWidget {
                       ),
                       value: state.meshBackground.value,
                       onChanged: state.setMeshBackground,
+                    ),
+                    SwitchListTile(
+                      secondary: const Icon(Symbols.ac_unit_rounded),
+                      title: Text(
+                        MiliLocale.t('بارش برف پس‌زمینه', 'Background snowfall'),
+                      ),
+                      subtitle: Text(
+                        MiliLocale.t(
+                          'ذرات برف پشت کارت‌ها و دکمه‌ها؛ روی گوشی‌های خیلی ضعیف خاموشش کنید.',
+                          'Snow particles behind the cards and buttons; turn it off on very weak phones.',
+                        ),
+                      ),
+                      value: state.snowfall.value,
+                      onChanged: state.setSnowfall,
                     ),
                     ListTile(
                       leading: const Icon(Symbols.play_circle_rounded),

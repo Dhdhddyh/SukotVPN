@@ -39,6 +39,7 @@ class MiliApp extends StatelessWidget {
           state.motionEnabled,
           state.pageTransition,
           state.meshBackground,
+          state.snowfall,
           MiliLocale.code,
         ]),
         builder: (context, _) => MaterialApp(

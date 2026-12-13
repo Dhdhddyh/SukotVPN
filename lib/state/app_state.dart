@@ -152,6 +152,7 @@ class AppState extends ChangeNotifier {
   final pageTransition = ValueNotifier<String>('fade');
   final tabTransition = ValueNotifier<String>('slide');
   final meshBackground = ValueNotifier<bool>(true);
+  final snowfall = ValueNotifier<bool>(true);
 
   VpnStatus status = VpnStatus.disconnected;
 
@@ -446,6 +447,8 @@ class AppState extends ChangeNotifier {
 
   void setMeshBackground(bool value) => write('device.ui.mesh', value);
 
+  void setSnowfall(bool value) => write('device.ui.snow', value);
+
   /// Restores the visual preferences without touching profiles, accounts or routing.
   void resetAppearance() {
     _setDevice(
@@ -457,7 +460,8 @@ class AppState extends ChangeNotifier {
           .updated('ui.motion', true)
           .updated('ui.pageTransition', 'fade')
           .updated('ui.tabTransition', 'slide')
-          .updated('ui.mesh', true),
+          .updated('ui.mesh', true)
+          .updated('ui.snow', true),
       reconnect: false,
     );
   }
@@ -676,6 +680,7 @@ class AppState extends ChangeNotifier {
     pageTransition.value = device.pageTransition;
     tabTransition.value = device.tabTransition;
     meshBackground.value = device.meshBackground;
+    snowfall.value = device.snowfall;
   }
 
   /// Defaults everywhere except the private parts and the configured clean IPs and endpoints.

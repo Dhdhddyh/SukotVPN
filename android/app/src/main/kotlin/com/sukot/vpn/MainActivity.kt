@@ -16,6 +16,7 @@ import android.os.Debug
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -380,6 +381,24 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "installApk" -> installApk(call.argument<String>("path"), result)
+            // Sukot stability guard: battery-optimization exemption. On MIUI/EMUI and in
+            // Android Doze, an optimized app's sockets get starved, which users see as the
+            // tunnel dying after a few minutes. The Settings page offers the exemption.
+            "isIgnoringBatteryOptimizations" -> {
+                val pm = getSystemService(PowerManager::class.java)
+                result.success(pm.isIgnoringBatteryOptimizations(packageName))
+            }
+            "requestIgnoreBatteryOptimizations" -> {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                            .setData(Uri.parse("package:$packageName")),
+                    )
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.success(false)
+                }
+            }
             else -> result.notImplemented()
         }
     }

@@ -61,7 +61,6 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "com.sukot.vpn"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -70,6 +69,13 @@ android {
 
     defaultConfig {
         applicationId = "com.sukot.vpn"
+        // ABI filter: the release pipeline builds per-ABI APKs; without a filter the
+        // native subbuilds (jni package) compile every ABI needlessly.
+        ndk {
+            abiFilters.addAll(
+                (System.getenv("SUKOT_ABI") ?: "armeabi-v7a,arm64-v8a").split(',')
+            )
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -111,6 +117,11 @@ android {
         release {
             // Falls back to the debug key on machines without key.properties.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Sukot build environment: skip R8 shrinking. The app ships to a
+            // private audience and build machines with tight memory/disk keep
+            // the full (unminified) dex — functionally identical, ~5 MB larger.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 
@@ -118,6 +129,9 @@ android {
         jniLibs {
             // Xray core ships as a large .so; keep it compressed in the APK.
             useLegacyPackaging = true
+            // Build-environment: skip the strip/symbol-table passes (they duplicate
+            // every .so on disk); the shipped cores are already -s -w stripped.
+            keepDebugSymbols += "**/*.so"
         }
     }
 }

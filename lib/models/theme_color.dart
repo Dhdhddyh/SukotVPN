@@ -3,13 +3,15 @@ import 'dart:ui' show Color;
 /// Calm, refined, high-contrast opaque palettes inspired by Bettbox Material You.
 /// Zero harsh neon glare — engineered for comfortable long-term readability.
 enum ThemeColor {
+  // Sukot Arctic: electric azure seed, neon-cyan accent and a deep space-navy
+  // night surface so the aurora/snow atmosphere actually glows on top of it.
   sukot(
-    'Sukot Blue',
-    Color(0xFF3D8BFF),
-    accent: Color(0xFF7DD3FC),
-    darkBg: Color(0xFF0A1020),
-    darkSurface: Color(0xFF0F1626),
-    darkCard: Color(0xFF141E33),
+    'Sukot Arctic',
+    Color(0xFF2F7BFF),
+    accent: Color(0xFF38E1FF),
+    darkBg: Color(0xFF030B1F),
+    darkSurface: Color(0xFF071229),
+    darkCard: Color(0xFF0C1B3A),
   ),
   neon(
     'Sage Mint',

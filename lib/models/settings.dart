@@ -1207,6 +1207,10 @@ class DeviceSettings {
   /// Draws the Bento mesh backdrop. Turning it off leaves a flat surface for slower phones.
   final bool meshBackground;
 
+  /// Sukot's snowfall on the home pages, falling behind the cards and buttons.
+  /// Independent of the mesh backdrop so it can be enjoyed on any palette.
+  final bool snowfall;
+
   /// Every widget that can be placed on the dashboard. The first block is
   /// live/connection data; the second maps one-to-one to the settings and tool
   /// destinations. Nothing here is a fixed six-card limit.
@@ -1323,6 +1327,7 @@ class DeviceSettings {
     this.pageTransition = 'fade',
     this.tabTransition = 'slide',
     this.meshBackground = true,
+    this.snowfall = true,
     this.deployment = '',
     this.scanners = const {},
     this.setupDone = false,
@@ -1425,6 +1430,7 @@ class DeviceSettings {
         d.tabTransition,
       ),
       meshBackground: _bool(ui['mesh'], d.meshBackground),
+      snowfall: _bool(ui['snow'], d.snowfall),
       deployment: _str(j['deployment'], d.deployment),
       scanners: {
         for (final e in _map(j['scanners']).entries)
@@ -1478,6 +1484,7 @@ class DeviceSettings {
       'pageTransition': pageTransition,
       'tabTransition': tabTransition,
       'mesh': meshBackground,
+      'snow': snowfall,
     },
     'deployment': deployment,
     'scanners': scanners,

@@ -255,6 +255,12 @@ class _MiliBettboxSettingsTabState extends State<MiliBettboxSettingsTab> {
                 ),
               ),
             _DestinationGrid(destinations: filtered),
+            const SizedBox(height: 16),
+            BentoSectionLabel(
+              MiliLocale.t('پایداری و پشتیبانی', 'Stability & support'),
+              icon: Symbols.health_and_safety_rounded,
+            ),
+            const _StabilityChannelsCard(),
             const SizedBox(height: 4),
             BentoSectionLabel(
               MiliLocale.t('برنامه', 'App'),
@@ -834,6 +840,147 @@ class _DestinationGrid extends StatelessWidget {
         }
         return Column(children: rows);
       },
+    );
+  }
+}
+
+class _StabilityChannelsCard extends StatefulWidget {
+  const _StabilityChannelsCard();
+
+  @override
+  State<_StabilityChannelsCard> createState() => _StabilityChannelsCardState();
+}
+
+class _StabilityChannelsCardState extends State<_StabilityChannelsCard> {
+  bool _batteryExempt = false;
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final ok = await VpnChannel.isIgnoringBatteryOptimizations();
+    if (!mounted) return;
+    setState(() {
+      _batteryExempt = ok;
+      _checked = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return BentoSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        children: [
+          // Battery optimization: on MIUI/EMUI and in Doze, an optimized app's
+          // sockets get starved and the tunnel dies silently. Exempting Sukot
+          // is the single most effective stability step on those phones.
+          Row(
+            children: [
+              BentoIcon(
+                _batteryExempt
+                    ? Symbols.battery_charging_full_rounded
+                    : Symbols.battery_saver_rounded,
+                color: _batteryExempt
+                    ? scheme.primary
+                    : scheme.onSurfaceVariant,
+                box: 38,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      MiliLocale.t(
+                        'معافیت از بهینه‌سازی باتری',
+                        'Battery optimization exemption',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      !_checked
+                          ? MiliLocale.t('در حال بررسی…', 'Checking…')
+                          : _batteryExempt
+                          ? MiliLocale.t(
+                              'فعال · اتصال در Doze هم زنده می‌ماند',
+                              'On · the tunnel survives Doze',
+                            )
+                          : MiliLocale.t(
+                              'خاموش · برای پایداری بیشتر روشن کنید',
+                              'Off · turn it on for maximum stability',
+                            ),
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: _batteryExempt
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_checked && !_batteryExempt)
+                FilledButton.tonal(
+                  onPressed: () async {
+                    await VpnChannel.requestIgnoreBatteryOptimizations();
+                    await Future<void>.delayed(
+                      const Duration(milliseconds: 600),
+                    );
+                    _refresh();
+                  },
+                  child: Text(MiliLocale.t('فعال‌سازی', 'Enable')),
+                ),
+            ],
+          ),
+          Divider(
+            height: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
+          for (final (index, (url, handle))
+              in VpnChannel.creatorChannels.indexed) ...[
+            _AppRow(
+              icon: Icons.alternate_email_rounded,
+              title: MiliLocale.t('کانال سازنده · ', 'Creator channel · ') + handle,
+              subtitle: MiliLocale.t(
+                'کانال رسمی سازنده Sukot در تلگرام',
+                "Sukot's official creator channel on Telegram",
+              ),
+              onTap: () => VpnChannel.openUrl(url),
+            ),
+            if (index == 0)
+              Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+          ],
+          Divider(
+            height: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
+          _AppRow(
+            icon: Symbols.system_update_rounded,
+            title: MiliLocale.t(
+              'ربات به‌روزرسانی · @Sukotpro_Bot',
+              'Update bot · @Sukotpro_Bot',
+            ),
+            subtitle: MiliLocale.t(
+              'منبع به‌روزرسانی‌های Sukot در تلگرام',
+              "Sukot's update source on Telegram",
+            ),
+            onTap: () => VpnChannel.openUrl(VpnChannel.updateBot),
+          ),
+        ],
+      ),
     );
   }
 }

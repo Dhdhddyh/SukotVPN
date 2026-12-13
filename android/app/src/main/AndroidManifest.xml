@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Sukot stability guard: lets the Settings page ask to skip battery
+         optimization so Doze/MIUI cannot starve the tunnel's sockets. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Needed to list apps for the per-app proxy setting -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"

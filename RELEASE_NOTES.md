@@ -1,58 +1,62 @@
-# Sukot VPN 3.0.0 — «تاج آبی»
+# Sukot VPN 3.1.0 — «قطب آبی»
 
-## The rebrand
+سرعت، پایداری و ظاهری که هیچ شباهتی به نسخه قبلی ندارد.
 
-The same battle-tested MiliConfig engine, reborn as **Sukot** — with the crowned
-Sukot king (the artwork you chose) on the launcher, the splash, the status bar, the
-Windows executable and the Linux menu, and a new deep-blue identity everywhere.
+## 1) ثبات اتصال — «محافظ پایداری» (رفع قطع‌شدن هر ۱۰ دقیقه)
 
-- **New default theme — Sukot Blue:** the electric blue of the king's rings
-  (#3D8BFF) with a cyan glow (#7DD3FC) on a deep navy field. Twelve more palettes
-  remain available in Settings → Appearance.
-- **Animated emblem & power button:** the crowned king now lives in the app bar
-  inside a slowly rotating conic sheen, and the connect button breathes with halo
-  waves while the tunnel is up and spins a blue sheen while it is starting.
-- **Every MiliConfig label is gone:** the app, the quick-settings tile, the
-  notifications, the Windows installer, the Linux package and the desktop window
-  are all Sukot now. The package id is `com.sukot.vpn` — a fresh install, so
-  uninstall the old app first if you had it.
+راز قطع‌شدن‌های دوره‌ای این بود: تونل پشت NAT اپراتور یا در حالت Doze بی‌صدا
+می‌مُرد، برنامه هم فقط «بررسی» می‌کرد و هسته را هرگز از نو نمی‌ساخت. حالا:
 
-## In-app auto-update: removed
+- **کاوشگر ۴۵ ثانیه‌ای:** هر ۴۵ ثانیه یک درخواست واقعی از داخل تونل می‌گذرد؛
+  هم نقشه NAT اپراتور گرم می‌ماند و هم مرگ بی‌صدای تونل در یک بازه شناسایی می‌شود.
+- **بازسازی خودکار:** اگر تونل مرده بود و اینترنت فیزیکی سالم، سرویس VPN هسته،
+  TUN و خروجی را بدون دخالت کاربر از نو می‌سازد (با محدودیت نرخ ۹۰ ثانیه تا
+  طوفانِ راه‌اندازی رخ ندهد).
+- **حلقه تأیید اتصال:** چهار خطای پیوسته پشت سر هم یعنی تونل مرده است؛ به‌جای
+  کاوش بی‌پایان جسدِ تونل، اتصال از نو ساخته می‌شود.
+- **معافیت بهینه‌سازی باتری:** دکمه جدید در تنظیمات (پایداری و پشتیبانی) از
+  Android می‌خواهد که Doze و MIUI/EMUI سوکت‌های تونل را گرسنه نکنند — مؤثرترین
+  قدم برای شیایی‌ها و هوآوی‌ها.
+- **TCP Keep-Alive در هسته:** سوکت‌های خروجی Xray اکنون با `tcpKeepAliveIdle=60`،
+  `tcpKeepAliveInterval=15` و `tcpUserTimeout=30s` نگه داشته می‌شوند.
 
-The app no longer checks GitHub, shows update banners, or downloads and installs
-APKs by itself — the `REQUEST_INSTALL_PACKAGES` permission is gone too.
-**Updates now come from [@Sukotpro_Bot](https://t.me/Sukotpro_Bot) on Telegram.**
+## 2) سرعت و پینگ
 
-## Creators' channels
+- **پنجره خواندن ۱ مگابایتی** (`policy bufferSize 1024`) برای مسیرهای دور و
+  پرتأخیر؛ دانلود روی CDNهای دور جا نمی‌افتد.
+- **Keep-alive برای همه خروجی‌های پروکسی:** دیگر هر اتصالِ جدید از صفر
+  TCP+TLS+WS دستکش دست‌کند نیست.
+- **انتخاب هوشمند مسیر:** موتور «حالت آسان» همچنان کم‌ترین پینگ و پایدارترین
+  مسیر را خودش پیدا می‌کند؛ با ۴۱۱۰ آی‌پی تمیز (۳۳ کشور) در استخر داخلی.
 
-Find every announcement and the latest releases through the creators' channels:
+## 3) ظاهر جدید — آسمان قطبی
 
-- [@alibodama](https://t.me/alibodama)
-- [@SUKOT1344](https://t.me/SUKOT1344)
+- **پالت «Sukot Arctic»:** آبی الکتریکی (#2F7BFF) با لهجه نئونی سایان (#38E1FF)
+  روی سرمه‌ای عمیق فضایی.
+- **ذرّات برف:** لایه برف واقعی با دو لایه عمق، نوسان سینوسی و مه سطحی —
+  «پشتِ» کارت‌ها و دکمه‌ها می‌بارد و از پشت سطوح نیمه‌شفاف دیده می‌شود.
+  خاموش/روشن آن در تنظیمات ← ظاهر و حرکت است.
+- **شفق قطبی متحرک + غبار ستاره‌ای:** سه هاله رنگی با مدار لیساژو آرام روی پس‌زمینه
+  حرکت می‌کنند (۹ فریم در ثانیه، هزینه GPU نزدیک صفر، با RepaintBoundary ایزوله).
+- **دکمه قدرت هیرو:** دایره ۱۰۴ پیکسلی با گرادیان، هاله‌های تنفسی متحدالمرکز
+  هنگام اتصال، تایمر زنده، نشان «محافظ پایداری روشن» و سرعت زنده دانلود/آپلود.
+- **چیدمانِ دوباره‌چینی‌شده:** کارت اتصال حالا یک پنل هیرو در مرکز است، نه یک
+  کارت گوشه‌ای — از چیدمان اپ اصلی فاصله کامل گرفته شده.
+- همه چیز به `motionEnabled` و `disableAnimations` احترام می‌گذارد.
 
-## Much bigger clean-IP pool
+## 4) بدون تغییر — چیزهایی که خواسته بودید و سر جایشان هستند
 
-The bundled Sukot Hub clean-IP pool grew from 696 to **2223 IPs across 33
-countries**. The new entries are sampled evenly across Cloudflare's officially
-published IPv4 ranges, so they are genuine anycast edge IPs ready to front your
-worker; region labels follow the clean-IP community convention (typical routing
-from Iran) — still verify favourites with the built-in ping test, as always.
+- پکیج `com.sukot.vpn`، بدون هیچ اثری از نام قبلی.
+- VLESS / WebSocket / Trojan / Shadowsocks + WARP / MASQUE / Psiphon / Tor.
+- بدون دکمه بروزرسانی داخلی؛ ربات [@Sukotpro_Bot](https://t.me/Sukotpro_Bot).
+- کانال‌های سازنده در تنظیمات ← پایداری و پشتیبانی: [@alibodama](https://t.me/alibodama)
+  و [@SUKOT1344](https://t.me/SUKOT1344).
 
-## Protocols
+## بیلد
 
-VLESS over WebSocket, VLESS XHTTP, **Trojan over WebSocket** and Shadowsocks over
-WebSocket run on the same bundled Xray core as before (logic untouched) — with
-WARP, MASQUE, Serverless, Psiphon and Tor one tap away.
-
-## Downloads
-
-| Device | File |
-| --- | --- |
-| Weak/older phones (Android 7+, 32-bit) | `sukot-3.0.0-armeabi-v7a.apk` |
-| Modern phones (Xiaomi, Samsung, …) | `sukot-3.0.0-arm64-v8a.apk` |
-| Emulators / x86 devices | `sukot-3.0.0-x86_64.apk` |
-| Any Android device | `sukot-3.0.0-universal.apk` |
-| Windows PC | `sukot-3.0.0-windows-x64-setup.exe` |
-| Linux PC | `sukot-3.0.0-linux-x64.tar.gz` |
-
-`SHA256SUMS` and `SIGNING_CERT.txt` are attached to every release.
+- نسخه 3.1.0+37؛ امضا با همان keystore قبلی (`sukot-release-keystore.p12`)،
+  پس آپدیت بدون حذف نسخه 3.0.0 نصب می‌شود.
+- `sukot-3.1.0-arm64-v8a.apk` — گوشی‌های مدرن ۶۴ بیتی.
+- `sukot-3.1.0-armeabi-v7a.apk` — گوشی‌های ضعیف و قدیمی ۳۲ بیتی.
+- ویندوز: workflow همان نسخه 3.0.0 در GitHub Actions می‌تواند 3.1.0 را بسازد
+  (MSVC در محیط لینوکسی در دسترس نیست).

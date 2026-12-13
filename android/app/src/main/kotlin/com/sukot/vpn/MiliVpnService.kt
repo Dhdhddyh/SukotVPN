@@ -17,7 +17,10 @@ import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
@@ -32,6 +35,11 @@ class MiliVpnService : VpnService() {
         private const val ACTION_REFRESH_NOTIFICATION = "com.sukot.vpn.REFRESH_NOTIFICATION"
         private const val CHANNEL_ID = "sukot"
         private const val NOTIFICATION_ID = 1
+
+        // Sukot stability guard tuning.
+        private const val KEEP_ALIVE_INTERVAL_S = 45
+        private const val VERIFY_FAILURES_BEFORE_RESTART = 4
+        private const val RESTART_MIN_INTERVAL_MS = 90_000L
 
         private const val TUN_IPV4 = "10.10.14.1"
         private const val TUN_IPV6 = "fd66:b9b:10:14::1"
@@ -67,6 +75,16 @@ class MiliVpnService : VpnService() {
     private val ticker = Executors.newSingleThreadScheduledExecutor()
     private var tick: ScheduledFuture<*>? = null
     private var remark = ""
+
+    // Stability guard (Sukot): every ~45 s a silent probe runs through the tunnel. If the
+    // tunnel went dead while the physical network is fine (the classic silent drop behind
+    // CGNAT/Doze, which users experience as "it disconnects every ~10 minutes"), the core
+    // is rebuilt automatically — fresh TUN, fresh sockets, no user action needed.
+    @Volatile
+    private var keepAliveTick = 0
+    private var keepAlive: ScheduledFuture<*>? = null
+    private var lastRestartAt = 0L
+    private var verifyFailures = 0
 
     private val verifier = Executors.newSingleThreadScheduledExecutor()
     private val verification = VerificationState()
@@ -222,7 +240,9 @@ class MiliVpnService : VpnService() {
     private fun onCoreStarted(options: ConfigStore.Options) {
         if (stopRequested) return
         remark = options.remark
+        verifyFailures = 0
         startTicker()
+        startKeepAlive()
         if (options.verifyConnection) {
             verification.start()
             watchNetwork()
@@ -336,6 +356,7 @@ class MiliVpnService : VpnService() {
 
     private fun checkConnection(delayMs: Long = 0) {
         if (!verification.enabled || stopRequested) return
+        verifyFailures = 0
         verification.request()
         verificationTimer?.cancel(false)
         verificationTimer = null
@@ -386,9 +407,17 @@ class MiliVpnService : VpnService() {
             }
             is VerificationState.Result.Retry -> {
                 if (!result.stale) {
-                    Log.w(TAG, "Connection failed; retrying", failure)
+                    verifyFailures++
+                    Log.w(TAG, "Connection failed (attempt $verifyFailures); retrying", failure)
                     CoreManager.setDetail("Failed · Retrying…")
                     notify(buildNotification(remark, connected = false))
+                    // Four straight failures mean the tunnel itself is dead, not flaky:
+                    // rebuild it instead of probing a corpse forever (Sukot stability guard).
+                    if (verifyFailures >= VERIFY_FAILURES_BEFORE_RESTART && physicalNetworkAlive() &&
+                        restartCore("verification kept failing")
+                    ) {
+                        return
+                    }
                 }
                 scheduleVerification(result.delayMs)
             }
@@ -460,10 +489,86 @@ class MiliVpnService : VpnService() {
         }, 1, 1, TimeUnit.SECONDS)
     }
 
+    /**
+     * The keep-alive watchdog. A real request through the tunnel every 45 s keeps the
+     * carrier's NAT entry warm (idle tunnels are the number one cause of the silent
+     * "died after a few minutes" report) and detects a dead tunnel within one interval.
+     * A dead tunnel with a healthy physical network triggers [restartCore].
+     */
+    private fun startKeepAlive() {
+        keepAlive?.cancel(false)
+        keepAliveTick = 0
+        keepAlive = ticker.scheduleWithFixedDelay({
+            if (stopRequested || CoreManager.state != CoreManager.State.CONNECTED) {
+                return@scheduleWithFixedDelay
+            }
+            if (++keepAliveTick % KEEP_ALIVE_INTERVAL_S != 0) return@scheduleWithFixedDelay
+            try {
+                verifier.execute {
+                    if (stopRequested || CoreManager.state != CoreManager.State.CONNECTED) return@execute
+                    val delay = try {
+                        CoreManager.controller.measureDelay(CoreManager.DEFAULT_TEST_URL)
+                    } catch (e: Exception) {
+                        -1
+                    }
+                    if (delay >= 0) return@execute
+                    // The tunnel did not answer. Only rebuild it when the physical network
+                    // itself is reachable; otherwise the probe failure is just the Wi-Fi.
+                    if (!physicalNetworkAlive()) return@execute
+                    dispatchToWorker { restartCore("keep-alive probe failed") }
+                }
+            } catch (e: RejectedExecutionException) {
+                // The verifier is shutting down; the next tick re-checks.
+            }
+        }, 1, 1, TimeUnit.SECONDS)
+    }
+
+    /**
+     * A direct (non-tunnel) reachability check from this process. The app's own traffic
+     * never enters the tunnel (applyPerAppRules excludes it), so this is the physical
+     * network's health, not the tunnel's.
+     */
+    private fun physicalNetworkAlive(): Boolean = try {
+        val conn = URL("https://www.gstatic.com/generate_204").openConnection()
+            as HttpURLConnection
+        conn.connectTimeout = 4000
+        conn.readTimeout = 4000
+        conn.instanceFollowRedirects = false
+        conn.useCaches = false
+        val ok = conn.responseCode == 204
+        conn.disconnect()
+        ok
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * Rebuilds the whole tunnel (core + TUN + exit) without user interaction. Rate-limited
+     * so a genuinely down network cannot cause a restart storm; each restart resets the
+     * verification loop through startVpn → onCoreStarted. Returns whether it restarted.
+     */
+    private fun restartCore(reason: String): Boolean {
+        if (stopRequested) return false
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRestartAt < RESTART_MIN_INTERVAL_MS) {
+            Log.i(TAG, "Auto-reconnect skipped (rate limit): $reason")
+            return false
+        }
+        lastRestartAt = now
+        Log.w(TAG, "Auto-reconnecting: $reason")
+        CoreManager.setDetail("Auto reconnect")
+        shutdownCore()
+        CoreManager.setState(CoreManager.State.CONNECTING)
+        startVpn()
+        return true
+    }
+
     private fun shutdownCore() {
         stopVerification()
         tick?.cancel(false)
         tick = null
+        keepAlive?.cancel(false)
+        keepAlive = null
         TrafficMeter.reset()
         ExitProcess.stop()
         BrowserDialer.stop()

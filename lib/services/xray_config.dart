@@ -1056,7 +1056,9 @@ class XrayConfigBuilder {
         },
       'policy': {
         'levels': {
-          '0': {'handshake': 4},
+          // handshake: fast TLS handshakes; bufferSize: 1 MB read window per
+          // connection so high-BDP routes (satellite/far CDN edges) keep flowing.
+          '0': {'handshake': 4, 'bufferSize': 1024},
         },
         'system': _statsPolicy,
       },
@@ -1657,12 +1659,14 @@ class XrayConfigBuilder {
         ...transport,
         'security': 'tls',
         'tlsSettings': tlsSettings,
-        if (_isDomain(address))
-          'sockopt': _sockopt(
-            happyEyeballs: true,
-            tcpFastOpen: _vless.enableTcpFastOpen,
-            domainStrategy: 'UseIP',
-          ),
+        // Always tuned: keep-alives keep the tunnel warm through carrier NAT even when
+        // the worker address is a bare clean IP (where the old code put no sockopt).
+        'sockopt': _sockopt(
+          happyEyeballs: _isDomain(address),
+          tcpFastOpen: _vless.enableTcpFastOpen && _isDomain(address),
+          domainStrategy: 'UseIP',
+          tcpKeepAlive: true,
+        ),
         if (isFragment) 'finalmask': _finalMask(fragment: true),
       },
       'tag': tag,
@@ -1958,6 +1962,7 @@ class XrayConfigBuilder {
       'sockopt': _sockopt(
         domainStrategy: 'UseIP',
         dialerProxy: direct ? null : 'exit-dialer',
+        tcpKeepAlive: true,
       ),
     };
     final enableMux =
@@ -2072,10 +2077,19 @@ class XrayConfigBuilder {
     bool tcpFastOpen = false,
     String? domainStrategy,
     String? dialerProxy,
+    bool tcpKeepAlive = false,
   }) => {
     'domainStrategy': domainStrategy,
     'dialerProxy': dialerProxy,
     if (tcpFastOpen) 'tcpFastOpen': true,
+    // Sukot speed/stability tuning: aggressive-but-safe keep-alives on the proxied TCP
+    // dial. They keep the carrier's NAT mapping alive (silent drops after ~10 min of
+    // idle) and surface a dead socket early instead of stalling for minutes.
+    if (tcpKeepAlive) ...{
+      'tcpKeepAliveIdle': 60,
+      'tcpKeepAliveInterval': 15,
+      'tcpUserTimeout': 30000,
+    },
     if (happyEyeballs)
       'happyEyeballs': {
         'tryDelayMs': 250,

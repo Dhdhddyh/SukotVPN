@@ -20,6 +20,7 @@ import 'chain_proxies_page.dart';
 import 'config_view_page.dart';
 import 'dashboard_tools.dart';
 import 'dns_page.dart';
+import 'effects/sukot_atmosphere.dart';
 import 'engine_page.dart';
 import 'expressive.dart';
 import 'format.dart';
@@ -1481,66 +1482,17 @@ class _ConnectionCard extends StatelessWidget {
               ),
             const SizedBox(height: 12),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      switch (state.status) {
-                        VpnStatus.connected => MiliLocale.t('متصل', 'Connected'),
-                        VpnStatus.connecting => MiliLocale.t(
-                          'در حال اتصال',
-                          'Connecting',
-                        ),
-                        VpnStatus.disconnecting => MiliLocale.t(
-                          'در حال قطع',
-                          'Disconnecting',
-                        ),
-                        VpnStatus.disconnected => state.error != null
-                            ? MiliLocale.t('خطا', 'Failed')
-                            : MiliLocale.t('متوقف', 'Stopped'),
-                      },
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontSize: compact ? 23 : 29,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
-                        color: connected
-                            ? scheme.primary
-                            : (state.error != null
-                                  ? scheme.error
-                                  : scheme.onSurface),
-                      ),
-                    ),
-                    Text(
-                      connected
-                          ? elapsed
-                          : state.easyRunning
-                          ? '${MiliLocale.t(state.easyStage.fa, state.easyStage.en)}${state.easyDetail.isEmpty ? '' : ' · ${state.easyDetail}'}'
-                          : (state.error ??
-                                MiliLocale.t(
-                                  'برای اتصال، دکمه پخش را لمس کنید',
-                                  'Tap play to start your tunnel',
-                                )),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                        color: state.error != null
-                            ? scheme.error
-                            : scheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
+          // Hero control: a circular power button wrapped in breathing halo
+          // rings while connected, with the status headline and live counters
+          // underneath. The snowfall and aurora drift right behind it.
+          Center(
+            child: GlowPulseRings(
+              active: connected,
+              animate:
+                  state.motionEnabled.value &&
+                  !(MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+              color: scheme.primary,
+              child: GestureDetector(
                 onTap: () {
                   HapticFeedback.mediumImpact();
                   state.toggle();
@@ -1548,10 +1500,10 @@ class _ConnectionCard extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutBack,
-                  width: compact ? 56 : 66,
-                  height: compact ? 50 : 56,
+                  width: compact ? 78 : 104,
+                  height: compact ? 78 : 104,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
+                    shape: BoxShape.circle,
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -1564,31 +1516,33 @@ class _ConnectionCard extends StatelessWidget {
                               ),
                             ]
                           : [
-                              scheme.primary.withValues(alpha: 0.22),
-                              scheme.primary.withValues(alpha: 0.10),
+                              scheme.primary.withValues(alpha: 0.24),
+                              scheme.primary.withValues(alpha: 0.08),
                             ],
                     ),
                     border: Border.all(
                       color: scheme.primary.withValues(
-                        alpha: connected ? 0.6 : 0.30,
+                        alpha: connected ? 0.65 : 0.30,
                       ),
+                      width: 1.4,
                     ),
-                    boxShadow: connected
-                        ? [
-                            BoxShadow(
-                              color: scheme.primary.withValues(alpha: 0.28),
-                              blurRadius: 22,
-                            ),
-                          ]
-                        : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.primary.withValues(
+                          alpha: connected ? 0.34 : 0.12,
+                        ),
+                        blurRadius: connected ? 30 : 18,
+                        spreadRadius: connected ? 3 : 0,
+                      ),
+                    ],
                   ),
                   child: Center(
                     child: busy
                         ? SizedBox(
-                            width: 21,
-                            height: 21,
+                            width: 26,
+                            height: 26,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
+                              strokeWidth: 2.6,
                               color: connected
                                   ? scheme.onPrimary
                                   : scheme.primary,
@@ -1598,7 +1552,8 @@ class _ConnectionCard extends StatelessWidget {
                             connected
                                 ? Symbols.stop_rounded
                                 : Symbols.play_arrow_rounded,
-                            size: compact ? 29 : 34,
+                            size: compact ? 33 : 45,
+                            fill: 1,
                             color: connected
                                 ? scheme.onPrimary
                                 : scheme.primary,
@@ -1606,8 +1561,101 @@ class _ConnectionCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
+            ),
           ),
+          SizedBox(height: compact ? 9 : 13),
+          Text(
+            switch (state.status) {
+              VpnStatus.connected => MiliLocale.t('متصل', 'Connected'),
+              VpnStatus.connecting => MiliLocale.t(
+                'در حال اتصال',
+                'Connecting',
+              ),
+              VpnStatus.disconnecting => MiliLocale.t(
+                'در حال قطع',
+                'Disconnecting',
+              ),
+              VpnStatus.disconnected => state.error != null
+                  ? MiliLocale.t('خطا', 'Failed')
+                  : MiliLocale.t('متوقف', 'Stopped'),
+            },
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontSize: compact ? 21 : 28,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.8,
+              color: connected
+                  ? scheme.primary
+                  : (state.error != null
+                        ? scheme.error
+                        : scheme.onSurface),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            connected
+                ? elapsed
+                : state.easyRunning
+                ? '${MiliLocale.t(state.easyStage.fa, state.easyStage.en)}${state.easyDetail.isEmpty ? '' : ' · ${state.easyDetail}'}'
+                : (state.error ??
+                      MiliLocale.t(
+                        'برای اتصال، دکمه را لمس کنید',
+                        'Tap the button to start your tunnel',
+                      )),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: state.error != null
+                  ? scheme.error
+                  : scheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (!compact) ...[
+            const SizedBox(height: 10),
+            // The stability guard badge: the VPN service now keeps the tunnel
+            // warm and rebuilds it automatically if it ever silently dies.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Symbols.shield_moon_rounded,
+                  size: 13,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  MiliLocale.t(
+                    'محافظ پایداری روشن · قطع‌شدن خودکار ترمیم می‌شود',
+                    'Stability guard on · drops heal automatically',
+                  ),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
+            ),
+            if (connected && (state.downSpeed > 0 || state.upSpeed > 0)) ...[
+              const SizedBox(height: 6),
+              Text(
+                '${MiliLocale.t('دانلود', 'Down')} ${formatBytes(state.downSpeed)}/s · ${MiliLocale.t('آپلود', 'Up')} ${formatBytes(state.upSpeed)}/s',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ],
           const SizedBox(height: 13),
           Material(
             color: scheme.surfaceContainerHigh.withValues(alpha: 0.56),

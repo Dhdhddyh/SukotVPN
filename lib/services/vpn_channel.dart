@@ -182,6 +182,29 @@ class VpnChannel {
     await _methods.invokeMethod('stop');
   }
 
+  /// Sukot stability guard: whether Android already skips battery optimization
+  /// for this app. False on desktop builds (there is nothing to exempt).
+  static Future<bool> isIgnoringBatteryOptimizations() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    return await _methods.invokeMethod<bool>('isIgnoringBatteryOptimizations') ??
+        false;
+  }
+
+  /// Opens Android's "ignore battery optimizations" dialog for this app.
+  static Future<bool> requestIgnoreBatteryOptimizations() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    return await _methods
+            .invokeMethod<bool>('requestIgnoreBatteryOptimizations') ??
+        false;
+  }
+
+  /// The creator's Telegram channels and the update bot (Sukot).
+  static const creatorChannels = [
+    ('https://t.me/alibodama', '@alibodama'),
+    ('https://t.me/SUKOT1344', '@SUKOT1344'),
+  ];
+  static const updateBot = 'https://t.me/Sukotpro_Bot';
+
   /// Starts the setup wizard's Tor with [bridges]; returns its HTTP proxy port (SetupTor.kt).
   static Future<int> startSetupTor(List<String> bridges) async =>
       await _methods.invokeMethod<int>('startSetupTor', {'bridges': bridges}) ?? 0;

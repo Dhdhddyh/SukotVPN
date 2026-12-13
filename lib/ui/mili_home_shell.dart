@@ -26,6 +26,7 @@ import 'chain_proxies_page.dart';
 import 'cloudflare_scanner_page.dart';
 import 'dashboard_page.dart';
 import 'dashboard_tools.dart';
+import 'effects/sukot_atmosphere.dart';
 import 'exit_locations_page.dart';
 import 'expressive.dart';
 import 'format.dart';
@@ -284,6 +285,22 @@ class _MiliHomeShellState extends State<MiliHomeShell> {
                           isLight: isLight,
                         )
                       : ColoredBox(color: scheme.surface),
+                ),
+                // Sukot's atmosphere: aurora glows, star dust and the snowfall,
+                // all BEHIND the pages — the cards are translucent, so the snow
+                // visibly drifts behind the buttons and tiles.
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: SukotAtmosphere(
+                      snow: state.snowfall.value,
+                      animate:
+                          state.motionEnabled.value &&
+                          !(MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+                      accent: scheme.primary,
+                      accent2: scheme.secondary,
+                      isLight: isLight,
+                    ),
+                  ),
                 ),
                 // The header itself is fully transparent. The page is taller
                 // than its old clipped viewport and its top edge is masked with
