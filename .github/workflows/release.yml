@@ -333,6 +333,15 @@ jobs:
         with:
           node-version: lts/*
 
+      # windows-latest's Git-bash sometimes lacks unzip, which subosito/flutter-action's
+      # setup.sh needs to unpack the SDK; install it up front so the step can't flake.
+      - name: Ensure unzip for the Flutter action
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.47.7
