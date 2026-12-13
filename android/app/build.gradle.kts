@@ -69,12 +69,11 @@ android {
 
     defaultConfig {
         applicationId = "com.sukot.vpn"
-        // ABI filter: the release pipeline builds per-ABI APKs; without a filter the
-        // native subbuilds (jni package) compile every ABI needlessly.
-        ndk {
-            abiFilters.addAll(
-                (System.getenv("SUKOT_ABI") ?: "armeabi-v7a,arm64-v8a").split(',')
-            )
+        // ABI filter: opt-in only, via SUKOT_ABI (e.g. "armeabi-v7a,arm64-v8a"), for
+        // memory-tight local builds. Off by default: AGP fails the build whenever ndk
+        // abiFilters coexist with the splits that flutter's --split-per-abi sets.
+        System.getenv("SUKOT_ABI")?.let { abiList ->
+            ndk { abiFilters.addAll(abiList.split(',').map { it.trim() }) }
         }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
